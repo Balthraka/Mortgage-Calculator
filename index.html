@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortgage Portfolio Calculator</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; background: #0d0f14; }
+
+    .app {
+      min-height: 100vh;
+      background: #0d0f14;
+      color: #e8e2d9;
+      font-family: 'DM Mono', monospace;
+      padding: 32px 20px 80px;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; margin-bottom: 48px; }
+    .header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 300; letter-spacing: 0.08em; color: #e8e2d9; line-height: 1.1;
+    }
+    .header h1 span { color: #c9a84c; }
+    .header p { margin-top: 10px; font-size: 0.72rem; letter-spacing: 0.18em; color: #6b6660; text-transform: uppercase; }
+
+    /* ── Grid ── */
+    .mortgages-grid {
+      display: grid; grid-template-columns: 1fr;
+      gap: 24px; max-width: 1400px; margin: 0 auto 32px;
+    }
+    @media (min-width: 740px) { .mortgages-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── Card ── */
+    .card {
+      background: #13161d; border: 1px solid #22262f;
+      border-radius: 2px; overflow: hidden; transition: border-color 0.2s;
+    }
+    .card:hover { border-color: #c9a84c40; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-bottom: 1px solid #1e2229; background: #0f1218;
+    }
+    .card-title-group { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .card-number {
+      width: 28px; height: 28px; border: 1px solid #c9a84c55; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; color: #c9a84c; flex-shrink: 0;
+    }
+    .card-name-input {
+      background: transparent; border: none; outline: none; color: #e8e2d9;
+      font-family: 'Cormorant Garamond', serif; font-size: 1.05rem;
+      font-weight: 400; letter-spacing: 0.04em; flex: 1; min-width: 0;
+    }
+    .card-name-input::placeholder { color: #44484f; }
+
+    .remove-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: transparent; border: 1px solid #2e3240; color: #55585f;
+      padding: 5px 10px; border-radius: 2px; cursor: pointer;
+      font-family: 'DM Mono', monospace; font-size: 0.63rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      transition: all 0.15s; flex-shrink: 0; margin-left: 10px;
+    }
+    .remove-btn:hover { border-color: #c0392b80; color: #e05c4b; background: #c0392b10; }
+
+    /* ── Card body ── */
+    .card-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .field-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-row-3 { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 12px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: #5a5e67; }
+
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .prefix, .suffix { position: absolute; font-size: 0.72rem; color: #6b6660; pointer-events: none; }
+    .prefix { left: 10px; } .suffix { right: 10px; }
+
+    input[type="number"], input[type="text"] {
+      width: 100%; background: #0d0f14; border: 1px solid #22262f; border-radius: 2px;
+      color: #e8e2d9; font-family: 'DM Mono', monospace; font-size: 0.82rem;
+      padding: 9px 10px; outline: none; transition: border-color 0.15s; -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]::placeholder,
+    input[type="text"]::placeholder { color: #2e3240; font-style: italic; }
+    input:focus { border-color: #c9a84c55; }
+
+    select {
+      width: 100%; background: #0d0f14; border: 1px solid #22262f; border-radius: 2px;
+      color: #e8e2d9; font-family: 'DM Mono', monospace; font-size: 0.82rem;
+      padding: 9px 28px 9px 10px; outline: none; cursor: pointer;
+      transition: border-color 0.15s; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b6660'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    select:focus { border-color: #c9a84c55; }
+    select option { background: #13161d; }
+
+    .has-prefix input { padding-left: 22px; }
+    .has-suffix input { padding-right: 30px; }
+
+    .auto-val {
+      font-size: 0.82rem; color: #c9a84c; font-family: 'DM Mono', monospace;
+      padding: 9px 10px; background: #0d0f14; border: 1px solid #1e2229;
+      border-radius: 2px; min-height: 36px; display: flex; align-items: center;
+    }
+
+    .section-label { font-size: 0.58rem; letter-spacing: 0.22em; text-transform: uppercase; color: #3a3e47; margin-bottom: -4px; }
+    .divider { height: 1px; background: #1e2229; margin: 2px 0; }
+
+    /* ── PPR checkbox ── */
+    .ppr-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; background: #0d0f14;
+      border: 1px solid #1e2229; border-radius: 2px;
+    }
+    .ppr-checkbox {
+      width: 14px; height: 14px; accent-color: #c9a84c;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .ppr-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: #7a7470; cursor: pointer; }
+    .ppr-label.active { color: #c9a84c; }
+    .ppr-note { font-size: 0.58rem; color: #44484f; letter-spacing: 0.06em; }
+
+    /* ── Stamp duty ── */
+    .stamp-row { display: flex; flex-direction: column; gap: 6px; }
+    .stamp-inputs { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
+    .stamp-sub { font-size: 0.57rem; letter-spacing: 0.07em; line-height: 1.6; display: flex; justify-content: space-between; align-items: center; }
+    .stamp-note { color: #2e3240; }
+    .stamp-override-tag { color: #c9a84c70; }
+    .reset-btn {
+      background: none; border: none; color: #5a5e67; font-family: 'DM Mono', monospace;
+      font-size: 0.57rem; letter-spacing: 0.08em; cursor: pointer; padding: 0;
+      text-transform: uppercase; transition: color 0.15s;
+    }
+    .reset-btn:hover { color: #c9a84c; }
+
+    /* ── Costs breakdown ── */
+    .total-costs {
+      font-size: 0.68rem; padding: 10px 12px; background: #0d0f14;
+      border: 1px solid #1e2229; border-radius: 2px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .cost-row { display: flex; justify-content: space-between; align-items: center; }
+    .cost-label { color: #44484f; }
+    .cost-value { color: #e8e2d9; font-variant-numeric: tabular-nums; }
+    .cost-row.total .cost-label { color: #c9a84c80; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .cost-row.total .cost-value { color: #c9a84c; }
+
+    /* ── Results ── */
+    .results-panel { background: #0f1218; border-top: 1px solid #1e2229; padding: 18px 20px; }
+    .results-label { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: #c9a84c80; margin-bottom: 12px; }
+    .results-sublabel { font-size: 0.56rem; letter-spacing: 0.16em; text-transform: uppercase; color: #3a3e47; margin: 12px 0 6px; }
+    .results-grid { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; }
+    .rg-header { font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: #3a3e47; padding: 3px 6px 7px; text-align: right; }
+    .rg-header:first-child { text-align: left; padding-left: 0; }
+    .rg-label { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: #55585f; padding: 5px 0; display: flex; align-items: center; }
+    .rg-cell { font-size: 0.8rem; text-align: right; padding: 5px 6px; font-variant-numeric: tabular-nums; }
+    .rg-cell.io  { color: #7eb8d4; }
+    .rg-cell.pi  { color: #a8d4a8; }
+    .rg-cell.ion { color: #5ba0c4; }
+    .rg-cell.pin { color: #88c488; }
+    .rg-cell.pos { color: #c9a84c; }
+    .rg-sep { grid-column: 1 / -1; height: 1px; background: #1e2229; margin: 2px 0; }
+    .rg-gap { grid-column: 1 / -1; height: 8px; }
+
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid #1a1d24; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.57rem; letter-spacing: 0.09em; text-transform: uppercase; color: #44484f; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot.io  { background: #7eb8d4; } .dot.pi  { background: #a8d4a8; }
+    .dot.ion { background: #5ba0c4; } .dot.pin { background: #88c488; }
+
+    /* ── Combined panel ── */
+    .combined-panel { max-width: 1400px; margin: 0 auto; background: #13161d; border: 1px solid #c9a84c30; border-radius: 2px; overflow: hidden; }
+    .combined-header { padding: 18px 24px; background: #0f1218; border-bottom: 1px solid #1e2229; display: flex; align-items: baseline; gap: 14px; }
+    .combined-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 300; letter-spacing: 0.1em; color: #c9a84c; }
+    .combined-header p { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: #3a3e47; }
+    .combined-body { padding: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 600px) { .combined-body { grid-template-columns: 1fr; } }
+    .combined-period { background: #0d0f14; border: 1px solid #1e2229; border-radius: 2px; padding: 16px; }
+    .combined-period-label { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: #44484f; margin-bottom: 12px; }
+    .combined-group-label { font-size: 0.54rem; letter-spacing: 0.14em; text-transform: uppercase; color: #3a3e47; margin: 10px 0 6px; padding-top: 10px; border-top: 1px solid #1e2229; }
+    .combined-group-label:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+    .combined-stat { margin-bottom: 8px; }
+    .combined-stat:last-child { margin-bottom: 0; }
+    .combined-stat-label { font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: #44484f; margin-bottom: 2px; }
+    .combined-stat-value { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+    .combined-stat-value.io  { color: #7eb8d4; } .combined-stat-value.pi  { color: #a8d4a8; }
+    .combined-stat-value.ion { color: #5ba0c4; } .combined-stat-value.pin { color: #88c488; }
+    .combined-stat-value.pos { color: #c9a84c; }
+
+    /* ── Add button ── */
+    .add-btn { max-width: 1400px; margin: 24px auto 0; display: flex; }
+    .add-btn button {
+      background: transparent; border: 1px dashed #2a2e38; color: #5a5e67;
+      padding: 14px 24px; font-family: 'DM Mono', monospace; font-size: 0.7rem;
+      letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+      border-radius: 2px; transition: all 0.2s; width: 100%;
+    }
+    .add-btn button:hover { border-color: #c9a84c55; color: #c9a84c; }
+
+    /* ── Assumptions ── */
+    .assumptions {
+      max-width: 1400px; margin: 40px auto 0;
+      border: 1px solid #1e2229; border-radius: 2px; overflow: hidden;
+    }
+    .assumptions-header {
+      padding: 14px 22px; background: #0f1218; border-bottom: 1px solid #1e2229;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .assumptions-header h3 { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: #5a5e67; }
+    .assumptions-header span { font-size: 0.62rem; color: #3a3e47; }
+    .assumptions-body { padding: 20px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 600px) { .assumptions-body { grid-template-columns: 1fr; } }
+    .assumptions-group h4 { font-size: 0.58rem; letter-spacing: 0.18em; text-transform: uppercase; color: #c9a84c80; margin-bottom: 10px; }
+    .assumptions-group ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .assumptions-group li { font-size: 0.65rem; color: #5a5e67; line-height: 1.6; padding-left: 12px; position: relative; letter-spacing: 0.02em; }
+    .assumptions-group li::before { content: '—'; position: absolute; left: 0; color: #3a3e47; }
+    .assumptions-group li a { color: #c9a84c70; text-decoration: none; }
+    .assumptions-group li a:hover { color: #c9a84c; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useCallback } = React;
+
+    // ─── Stamp duty ───────────────────────────────────────────────────────────
+
+    const REGIONS = [
+      { value: "AU-NSW", label: "NSW" },
+      { value: "AU-VIC", label: "VIC" },
+      { value: "AU-QLD", label: "QLD" },
+      { value: "AU-WA",  label: "WA"  },
+      { value: "AU-SA",  label: "SA"  },
+      { value: "AU-TAS", label: "TAS" },
+      { value: "AU-ACT", label: "ACT" },
+      { value: "AU-NT",  label: "NT"  },
+    ];
+
+    // States where PPR changes the rate calculation
+    const PPR_STATES = {
+      "AU-VIC": "PPR concession applies (≤ $550k)",
+      "AU-QLD": "Home concession may apply — verify with QRO",
+      "AU-ACT": "Home buyer concession: full exemption ≤ $1,020k",
+    };
+
+    function calcStampDuty(region, v, isPPR) {
+      v = parseFloat(v) || 0;
+      if (!v) return 0;
+
+      switch (region) {
+
+        // NSW — 2025-26 Revenue NSW rates (CPI-indexed annually, verify each July)
+        // No PPR vs investor distinction — same rates regardless
+        case "AU-NSW":
+          if (v <= 17000)   return Math.ceil(v / 100) * 1.25;
+          if (v <= 36000)   return 213   + Math.ceil((v - 17000)   / 100) * 1.50;
+          if (v <= 97000)   return 483   + Math.ceil((v - 36000)   / 100) * 1.75;
+          if (v <= 372000)  return 1498  + Math.ceil((v - 97000)   / 100) * 3.50;
+          if (v <= 1240000) return 11152 + Math.ceil((v - 372000)  / 100) * 4.50;
+          if (v <= 3721000) return 50212 + Math.ceil((v - 1240000) / 100) * 5.50;
+          return                  186667 + Math.ceil((v - 3721000) / 100) * 7.00;
+
+        // VIC — SRO Victoria rates, effective 1 July 2021, unchanged 2025-26
+        // PPR concession: lower 5% rate (vs 6% general) for $130k–$440k band,
+        // ONLY applies when property value ≤ $550,000
+        case "AU-VIC":
+          if (isPPR && v <= 550000) {
+            if (v <= 25000)   return v * 0.014;
+            if (v <= 130000)  return 350   + (v - 25000)  * 0.024;
+            if (v <= 440000)  return 2870  + (v - 130000) * 0.050; // 5% vs 6% general
+            return                   18370 + (v - 440000) * 0.060;
+          }
+          // General rates (also for PPR properties above $550k)
+          if (v <= 25000)   return v * 0.014;
+          if (v <= 130000)  return 350    + (v - 25000)    * 0.024;
+          if (v <= 960000)  return 2870   + (v - 130000)   * 0.060;
+          if (v <= 2000000) return v * 0.055;                           // flat 5.5% on full value
+          return                    110000 + (v - 2000000) * 0.065;    // $110k + 6.5% on excess
+
+        // QLD — general/investor rates. PPR triggers note only (home concession
+        // uses a separate complex rate table — see QRO for exact figures)
+        case "AU-QLD":
+          if (v <= 5000)    return 0;
+          if (v <= 75000)   return               (v - 5000)   * 0.015;
+          if (v <= 540000)  return 1050  + (v - 75000)   * 0.035;
+          if (v <= 1000000) return 17325 + (v - 540000)  * 0.045;
+          return                   38025 + (v - 1000000) * 0.0575;
+
+        // WA
+        case "AU-WA":
+          if (v <= 120000) return v * 0.019;
+          if (v <= 150000) return 2280  + (v - 120000) * 0.0285;
+          if (v <= 360000) return 3135  + (v - 150000) * 0.038;
+          if (v <= 725000) return 11115 + (v - 360000) * 0.0475;
+          return                  28453 + (v - 725000)  * 0.0515;
+
+        // SA
+        case "AU-SA":
+          if (v <= 12000)  return v * 0.010;
+          if (v <= 30000)  return 120   + (v - 12000)  * 0.020;
+          if (v <= 50000)  return 480   + (v - 30000)  * 0.030;
+          if (v <= 100000) return 1080  + (v - 50000)  * 0.035;
+          if (v <= 200000) return 2830  + (v - 100000) * 0.040;
+          if (v <= 250000) return 6830  + (v - 200000) * 0.0425;
+          if (v <= 300000) return 8955  + (v - 250000) * 0.0475;
+          if (v <= 500000) return 11330 + (v - 300000) * 0.050;
+          return                  21330 + (v - 500000)  * 0.055;
+
+        // TAS
+        case "AU-TAS":
+          if (v <= 3000)   return 50;
+          if (v <= 25000)  return 50    + (v - 3000)   * 0.0175;
+          if (v <= 75000)  return 435   + (v - 25000)  * 0.0225;
+          if (v <= 200000) return 1560  + (v - 75000)  * 0.035;
+          if (v <= 375000) return 5935  + (v - 200000) * 0.040;
+          if (v <= 725000) return 12935 + (v - 375000) * 0.0425;
+          return                  27810 + (v - 725000)  * 0.045;
+
+        // ACT — Home Buyer Concession Scheme (from 1 July 2025):
+        //   Full exemption ≤ $1,020,000; sliding scale $1,020,001–$1,455,000;
+        //   General rates above $1,455,000 (or when PPR is not checked)
+        case "AU-ACT": {
+          const generalACT = (x) => {
+            if (x <= 260000)  return x * 0.0119;
+            if (x <= 300000)  return 3094  + (x - 260000)  * 0.023;
+            if (x <= 500000)  return 4014  + (x - 300000)  * 0.0295;
+            if (x <= 750000)  return 9914  + (x - 500000)  * 0.039;
+            if (x <= 1000000) return 19664 + (x - 750000)  * 0.049;
+            if (x <= 1455000) return 31914 + (x - 1000000) * 0.0545;
+            return                    56711 + (x - 1455000) * 0.059;
+          };
+          if (isPPR) {
+            if (v <= 1020000) return 0;
+            if (v <= 1455000) return generalACT(v) * ((v - 1020000) / 435000);
+          }
+          return generalACT(v);
+        }
+
+        // NT — quadratic formula below $525k, flat 4.95% above
+        case "AU-NT": {
+          if (v <= 525000) { const V = v / 1000; return 0.06571441 * V * V + 15 * V; }
+          return v * 0.0495;
+        }
+
+        default: return 0;
+      }
+    }
+
+    // ─── Mortgage maths ───────────────────────────────────────────────────────
+
+    function calcRepayments(loanAmount, annualRatePct, termYears) {
+      const P = parseFloat(loanAmount)     || 0;
+      const r = (parseFloat(annualRatePct) || 0) / 100 / 12;
+      const n = (parseFloat(termYears)     || 0) * 12;
+      if (!P || !r || !n) return null;
+      const io = P * r;
+      const pi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      const wk = m => (m * 12) / 52;
+      const yr = m => m * 12;
+      return {
+        io: { weekly: wk(io), monthly: io,  yearly: yr(io)  },
+        pi: { weekly: wk(pi), monthly: pi,  yearly: yr(pi)  },
+      };
+    }
+
+    // ─── Formatting ───────────────────────────────────────────────────────────
+
+    const fmt = (n, allowNeg = false) => {
+      if (n == null || isNaN(n)) return "—";
+      const abs = Math.abs(Math.round(n));
+      const str = "$" + abs.toLocaleString("en-AU");
+      if (n < -0.5 && allowNeg) return "+" + str; // surplus = cash in = positive news
+      return str;
+    };
+
+    // ─── Default mortgages ────────────────────────────────────────────────────
+
+    let _id = 0;
+
+    const defaultMortgage1 = () => ({
+      id: ++_id, name: "Property 1",
+      propertyValue: "250000", depositPct: "0",
+      rate: "5.65", term: "24",
+      stampRegion: "AU-VIC", stampOverride: false, stampManual: "",
+      isPPR: false,
+      costs: "",       // repair & other costs monthly
+      rentalIncome: "", // rental income monthly
+    });
+
+    const defaultMortgage2 = () => ({
+      id: ++_id, name: "Property 2",
+      propertyValue: "1000000", depositPct: "20",
+      rate: "5.50", term: "30",
+      stampRegion: "AU-VIC", stampOverride: false, stampManual: "",
+      isPPR: false,
+      costs: "",
+      rentalIncome: "",
+    });
+
+    const newMortgage = () => ({
+      id: ++_id, name: "",
+      propertyValue: "", depositPct: "20",
+      rate: "5.50", term: "30",
+      stampRegion: "AU-VIC", stampOverride: false, stampManual: "",
+      isPPR: false,
+      costs: "",
+      rentalIncome: "",
+    });
+
+    // ─── MortgageCard ─────────────────────────────────────────────────────────
+
+    function MortgageCard({ m, idx, onChange, onRemove, canRemove }) {
+      const set = (k, v) => onChange(m.id, k, v);
+
+      const propVal    = parseFloat(m.propertyValue) || 0;
+      const depositPct = parseFloat(m.depositPct)    || 0;
+      const depositAmt = propVal * depositPct / 100;
+      const loanAmt    = propVal - depositAmt;
+      const lvr        = 100 - depositPct;
+
+      const stampAuto  = propVal ? calcStampDuty(m.stampRegion, propVal, m.isPPR) : 0;
+      const stampValue = m.stampOverride ? (parseFloat(m.stampManual) || 0) : stampAuto;
+      const stampDisplay = m.stampOverride ? m.stampManual : (propVal ? String(Math.round(stampAuto)) : "");
+
+      const costsMonthly  = parseFloat(m.costs)       || 0;
+      const rentalMonthly = parseFloat(m.rentalIncome) || 0;
+
+      const results = calcRepayments(loanAmt, m.rate, m.term);
+
+      // Net = mortgage + costs - income (positive = cash out, negative = surplus)
+      const netResults = results ? {
+        io: {
+          weekly:  results.io.weekly  + (costsMonthly - rentalMonthly) * 12 / 52,
+          monthly: results.io.monthly + costsMonthly - rentalMonthly,
+          yearly:  results.io.yearly  + (costsMonthly - rentalMonthly) * 12,
+        },
+        pi: {
+          weekly:  results.pi.weekly  + (costsMonthly - rentalMonthly) * 12 / 52,
+          monthly: results.pi.monthly + costsMonthly - rentalMonthly,
+          yearly:  results.pi.yearly  + (costsMonthly - rentalMonthly) * 12,
+        },
+      } : null;
+
+      const hasCostsOrIncome = costsMonthly > 0 || rentalMonthly > 0;
+      const showUpfront = depositAmt > 0 || stampValue > 0;
+      const pprNote = PPR_STATES[m.stampRegion];
+
+      // When region or PPR changes: if not manually overridden, auto recalculates
+      const handleRegionChange = (e) => set("stampRegion", e.target.value);
+
+      return (
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title-group">
+              <div className="card-number">{String(idx + 1).padStart(2, "0")}</div>
+              <input className="card-name-input" placeholder="Property name…"
+                value={m.name} onChange={e => set("name", e.target.value)} />
+            </div>
+            {canRemove && (
+              <button className="remove-btn" onClick={() => onRemove(m.id)}>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                  <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                Remove
+              </button>
+            )}
+          </div>
+
+          <div className="card-body">
+
+            {/* Property */}
+            <div className="section-label">Property</div>
+            <div className="field-row">
+              <div className="field">
+                <label>Purchase Price</label>
+                <div className="input-wrap has-prefix">
+                  <span className="prefix">$</span>
+                  <input type="number" value={m.propertyValue}
+                    onChange={e => set("propertyValue", e.target.value)} placeholder="e.g. 650,000" />
+                </div>
+              </div>
+              <div className="field">
+                <label>Loan Amount</label>
+                <div className="auto-val">{propVal ? fmt(loanAmt) : "—"}</div>
+              </div>
+            </div>
+
+            <div className="field-row-3">
+              <div className="field">
+                <label>Deposit %</label>
+                <div className="input-wrap has-suffix">
+                  <input type="number" value={m.depositPct}
+                    onChange={e => set("depositPct", e.target.value)} min="0" max="100" step="1" />
+                  <span className="suffix">%</span>
+                </div>
+              </div>
+              <div className="field">
+                <label>Deposit Amount</label>
+                <div className="auto-val">{propVal ? fmt(depositAmt) : "—"}</div>
+              </div>
+              <div className="field">
+                <label>LVR</label>
+                <div className="auto-val">{propVal ? `${lvr.toFixed(1)}%` : "—"}</div>
+              </div>
+            </div>
+
+            <div className="divider" />
+
+            {/* Loan */}
+            <div className="section-label">Loan</div>
+            <div className="field-row">
+              <div className="field">
+                <label>Interest Rate</label>
+                <div className="input-wrap has-suffix">
+                  <input type="number" value={m.rate}
+                    onChange={e => set("rate", e.target.value)} placeholder="e.g. 5.50" step="0.05" min="0" />
+                  <span className="suffix">% p.a.</span>
+                </div>
+              </div>
+              <div className="field">
+                <label>Term</label>
+                <div className="input-wrap has-suffix">
+                  <input type="number" value={m.term}
+                    onChange={e => set("term", e.target.value)} placeholder="e.g. 30" min="1" max="40" />
+                  <span className="suffix">yrs</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="divider" />
+
+            {/* Costs */}
+            <div className="section-label">Costs &amp; Income</div>
+
+            {/* Stamp duty */}
+            <div className="stamp-row">
+              <label>Stamp Duty (once-off)</label>
+              <div className="stamp-inputs">
+                <select value={m.stampRegion} onChange={handleRegionChange}>
+                  {REGIONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </select>
+                <div>
+                  <div className="input-wrap has-prefix">
+                    <span className="prefix">$</span>
+                    <input type="number" value={stampDisplay}
+                      onChange={e => { set("stampManual", e.target.value); set("stampOverride", true); }}
+                      placeholder={propVal ? "" : "enter price first"}
+                      style={m.stampOverride ? {borderColor:"#c9a84c50",color:"#e8e2d9"} : {color:"#c9a84c"}} />
+                  </div>
+                  <div className="stamp-sub" style={{marginTop:"4px"}}>
+                    {m.stampOverride ? (
+                      <>
+                        <span className="stamp-override-tag">manually overridden</span>
+                        <button className="reset-btn"
+                          onClick={() => { set("stampOverride", false); set("stampManual", ""); }}>
+                          ↻ reset to auto
+                        </button>
+                      </>
+                    ) : (
+                      <span className="stamp-note">
+                        {propVal
+                          ? (m.isPPR && pprNote ? `~ PPR rate · ${pprNote}` : "~ estimate · general rates · edit to override")
+                          : ""}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* PPR checkbox */}
+            <div className="ppr-row">
+              <input type="checkbox" className="ppr-checkbox" id={`ppr-${m.id}`}
+                checked={m.isPPR}
+                onChange={e => {
+                  set("isPPR", e.target.checked);
+                  if (!m.stampOverride) set("stampManual", ""); // force recalc
+                }} />
+              <label htmlFor={`ppr-${m.id}`} className={`ppr-label ${m.isPPR ? "active" : ""}`}>
+                Principal place of residence (PPR / own home)
+              </label>
+            </div>
+            {m.isPPR && pprNote && m.stampRegion === "AU-QLD" && (
+              <div className="ppr-note" style={{marginTop:"-6px",paddingLeft:"24px"}}>
+                QLD home concession has a separate rate table — verify at qro.qld.gov.au
+              </div>
+            )}
+
+            {/* Repair & Other Costs (Monthly) */}
+            <div className="field-row">
+              <div className="field">
+                <label>Repair &amp; Other Costs (monthly)</label>
+                <div className="input-wrap has-prefix">
+                  <span className="prefix">$</span>
+                  <input type="number" value={m.costs}
+                    onChange={e => set("costs", e.target.value)} placeholder="0" />
+                </div>
+              </div>
+              <div className="field">
+                <label>Rental Income (monthly)</label>
+                <div className="input-wrap has-prefix">
+                  <span className="prefix">$</span>
+                  <input type="number" value={m.rentalIncome}
+                    onChange={e => set("rentalIncome", e.target.value)} placeholder="0" />
+                </div>
+              </div>
+            </div>
+
+            {/* Upfront breakdown */}
+            {showUpfront && (
+              <div className="total-costs">
+                {depositAmt > 0 && (
+                  <div className="cost-row">
+                    <span className="cost-label">Deposit</span>
+                    <span className="cost-value">{fmt(depositAmt)}</span>
+                  </div>
+                )}
+                {stampValue > 0 && (
+                  <div className="cost-row">
+                    <span className="cost-label">
+                      Stamp duty{m.stampOverride ? "" : (m.isPPR && pprNote ? " (PPR est.)" : " (est.)")}
+                    </span>
+                    <span className="cost-value">{fmt(stampValue)}</span>
+                  </div>
+                )}
+                <div className="divider" style={{margin:"4px 0"}} />
+                <div className="cost-row total">
+                  <span className="cost-label">Total cash to purchase</span>
+                  <span className="cost-value">{fmt(depositAmt + stampValue)}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Repayment Results */}
+          {results && (
+            <div className="results-panel">
+              <div className="results-label">Repayment Breakdown</div>
+
+              {/* Mortgage only */}
+              <div className="results-sublabel">Mortgage only</div>
+              <div className="results-grid">
+                <div className="rg-header"></div>
+                <div className="rg-header">Weekly</div>
+                <div className="rg-header">Monthly</div>
+                <div className="rg-header">Yearly</div>
+                <div className="rg-label">IO</div>
+                <div className="rg-cell io">{fmt(results.io.weekly)}</div>
+                <div className="rg-cell io">{fmt(results.io.monthly)}</div>
+                <div className="rg-cell io">{fmt(results.io.yearly)}</div>
+                <div className="rg-sep"></div>
+                <div className="rg-label">P&amp;I</div>
+                <div className="rg-cell pi">{fmt(results.pi.weekly)}</div>
+                <div className="rg-cell pi">{fmt(results.pi.monthly)}</div>
+                <div className="rg-cell pi">{fmt(results.pi.yearly)}</div>
+              </div>
+
+              {/* Net after costs & income */}
+              {hasCostsOrIncome && netResults && (
+                <>
+                  <div className="results-sublabel" style={{marginTop:"14px"}}>
+                    Net (mortgage + costs − income)
+                  </div>
+                  <div className="results-grid">
+                    <div className="rg-header"></div>
+                    <div className="rg-header">Weekly</div>
+                    <div className="rg-header">Monthly</div>
+                    <div className="rg-header">Yearly</div>
+                    <div className="rg-label">IO</div>
+                    <div className={`rg-cell ${netResults.io.weekly < 0 ? "pos" : "ion"}`}>{fmt(netResults.io.weekly, true)}</div>
+                    <div className={`rg-cell ${netResults.io.monthly < 0 ? "pos" : "ion"}`}>{fmt(netResults.io.monthly, true)}</div>
+                    <div className={`rg-cell ${netResults.io.yearly < 0 ? "pos" : "ion"}`}>{fmt(netResults.io.yearly, true)}</div>
+                    <div className="rg-sep"></div>
+                    <div className="rg-label">P&amp;I</div>
+                    <div className={`rg-cell ${netResults.pi.weekly < 0 ? "pos" : "pin"}`}>{fmt(netResults.pi.weekly, true)}</div>
+                    <div className={`rg-cell ${netResults.pi.monthly < 0 ? "pos" : "pin"}`}>{fmt(netResults.pi.monthly, true)}</div>
+                    <div className={`rg-cell ${netResults.pi.yearly < 0 ? "pos" : "pin"}`}>{fmt(netResults.pi.yearly, true)}</div>
+                  </div>
+                </>
+              )}
+
+              <div className="legend">
+                <div className="legend-item"><div className="dot io"></div>IO mortgage</div>
+                <div className="legend-item"><div className="dot pi"></div>P&amp;I mortgage</div>
+                {hasCostsOrIncome && <>
+                  <div className="legend-item"><div className="dot ion"></div>IO net</div>
+                  <div className="legend-item"><div className="dot pin"></div>P&amp;I net</div>
+                </>}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── CombinedPanel ────────────────────────────────────────────────────────
+
+    function CombinedPanel({ mortgages }) {
+      const t = {
+        io:  {w:0,m:0,y:0}, pi:  {w:0,m:0,y:0},
+        ion: {w:0,m:0,y:0}, pin: {w:0,m:0,y:0},
+      };
+      let count = 0;
+      let hasNet = false;
+
+      mortgages.forEach(m => {
+        const pv  = parseFloat(m.propertyValue) || 0;
+        const dep = parseFloat(m.depositPct)    || 0;
+        const r   = calcRepayments(pv - pv * dep / 100, m.rate, m.term);
+        if (!r) return;
+        count++;
+        const cost   = parseFloat(m.costs)       || 0;
+        const rental = parseFloat(m.rentalIncome) || 0;
+        const netM   = cost - rental;
+        if (cost > 0 || rental > 0) hasNet = true;
+
+        t.io.w  += r.io.weekly;  t.io.m  += r.io.monthly;  t.io.y  += r.io.yearly;
+        t.pi.w  += r.pi.weekly;  t.pi.m  += r.pi.monthly;  t.pi.y  += r.pi.yearly;
+        t.ion.w += r.io.weekly  + netM * 12 / 52;
+        t.ion.m += r.io.monthly + netM;
+        t.ion.y += r.io.yearly  + netM * 12;
+        t.pin.w += r.pi.weekly  + netM * 12 / 52;
+        t.pin.m += r.pi.monthly + netM;
+        t.pin.y += r.pi.yearly  + netM * 12;
+      });
+
+      if (!count) return null;
+
+      const periods = [
+        { label: "Per Week",  io: t.io.w,  pi: t.pi.w,  ion: t.ion.w, pin: t.pin.w },
+        { label: "Per Month", io: t.io.m,  pi: t.pi.m,  ion: t.ion.m, pin: t.pin.m },
+        { label: "Per Year",  io: t.io.y,  pi: t.pi.y,  ion: t.ion.y, pin: t.pin.y },
+      ];
+
+      return (
+        <div className="combined-panel">
+          <div className="combined-header">
+            <h2>{mortgages.length === 1 ? "Repayment Summary" : "Portfolio Total"}</h2>
+            <p>{mortgages.length === 1 ? "single property" : `${count} of ${mortgages.length} properties`}</p>
+          </div>
+          <div className="combined-body">
+            {periods.map(p => (
+              <div key={p.label} className="combined-period">
+                <div className="combined-period-label">{p.label}</div>
+
+                <div className="combined-group-label">Mortgage only</div>
+                <div className="combined-stat">
+                  <div className="combined-stat-label">Interest Only</div>
+                  <div className="combined-stat-value io">{fmt(p.io)}</div>
+                </div>
+                <div className="combined-stat">
+                  <div className="combined-stat-label">Principal &amp; Interest</div>
+                  <div className="combined-stat-value pi">{fmt(p.pi)}</div>
+                </div>
+
+                {hasNet && (
+                  <>
+                    <div className="combined-group-label">Net (costs − income)</div>
+                    <div className="combined-stat">
+                      <div className="combined-stat-label">IO net</div>
+                      <div className={`combined-stat-value ${p.ion < 0 ? "pos" : "ion"}`}>{fmt(p.ion, true)}</div>
+                    </div>
+                    <div className="combined-stat">
+                      <div className="combined-stat-label">P&amp;I net</div>
+                      <div className={`combined-stat-value ${p.pin < 0 ? "pos" : "pin"}`}>{fmt(p.pin, true)}</div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Assumptions ──────────────────────────────────────────────────────────
+
+    function Assumptions() {
+      const [open, setOpen] = useState(false);
+      return (
+        <div className="assumptions">
+          <div className="assumptions-header" onClick={() => setOpen(o => !o)}>
+            <h3>Assumptions &amp; Methodology</h3>
+            <span>{open ? "▲ hide" : "▼ show"}</span>
+          </div>
+          {open && (
+            <div className="assumptions-body">
+              <div className="assumptions-group">
+                <h4>Repayment calculations</h4>
+                <ul>
+                  <li>P&amp;I uses the standard annuity formula: <em>P × r(1+r)ⁿ / ((1+r)ⁿ − 1)</em> where r = monthly rate, n = total months</li>
+                  <li>Interest only = loan balance × (annual rate ÷ 12)</li>
+                  <li>Weekly = monthly × 12 ÷ 52 (industry-standard planning convention)</li>
+                  <li>Yearly = monthly × 12</li>
+                  <li>All figures rounded to the nearest dollar</li>
+                </ul>
+              </div>
+              <div className="assumptions-group">
+                <h4>Stamp duty</h4>
+                <ul>
+                  <li>General (investor) rates applied by default</li>
+                  <li>PPR / own-home checkbox applies concession rates where available: VIC (≤ $550k), ACT (full exemption ≤ $1,020k)</li>
+                  <li>QLD home concession noted but not calculated — verify at <a href="https://qro.qld.gov.au" target="_blank">qro.qld.gov.au</a></li>
+                  <li>NSW thresholds are CPI-indexed annually — verify at <a href="https://www.revenue.nsw.gov.au" target="_blank">revenue.nsw.gov.au</a> each July</li>
+                  <li>No first home buyer (FHB) concessions applied</li>
+                  <li>No foreign purchaser surcharge applied</li>
+                  <li>Stamp duty is a once-off upfront cost — it does not affect ongoing mortgage repayment figures</li>
+                </ul>
+              </div>
+              <div className="assumptions-group">
+                <h4>Net position</h4>
+                <ul>
+                  <li>Net = mortgage repayment + monthly costs − monthly rental income, scaled to the period shown</li>
+                  <li>A positive (gold) net figure means cash positive — income exceeds costs</li>
+                  <li>Rental income is gross — no tax, vacancy, management fees, or depreciation applied</li>
+                  <li>Costs are as incurred — no tax deductibility applied</li>
+                </ul>
+              </div>
+              <div className="assumptions-group">
+                <h4>General</h4>
+                <ul>
+                  <li>Calculations are estimates for planning purposes only</li>
+                  <li>Loan amount = purchase price minus deposit; stamp duty is not rolled into the loan</li>
+                  <li>Lender mortgage insurance (LMI) not included — typically applies when LVR exceeds 80%</li>
+                  <li>Consult a mortgage broker, accountant, and your state revenue office before making decisions</li>
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── App ──────────────────────────────────────────────────────────────────
+
+    function App() {
+      const [mortgages, setMortgages] = useState([defaultMortgage1(), defaultMortgage2()]);
+      const handleChange = useCallback((id, k, v) => {
+        setMortgages(prev => prev.map(m => m.id === id ? {...m, [k]: v} : m));
+      }, []);
+      const handleRemove = useCallback(id => {
+        setMortgages(prev => prev.filter(m => m.id !== id));
+      }, []);
+      return (
+        <div className="app">
+          <div className="header">
+            <h1>Mortgage <span>Portfolio</span> Calculator</h1>
+            <p>Multi-property repayment analysis · Interest only &amp; P&amp;I</p>
+          </div>
+          <div className="mortgages-grid">
+            {mortgages.map((m, i) => (
+              <MortgageCard key={m.id} m={m} idx={i}
+                onChange={handleChange} onRemove={handleRemove}
+                canRemove={mortgages.length > 1} />
+            ))}
+          </div>
+          <div className="add-btn">
+            <button onClick={() => setMortgages(p => [...p, newMortgage()])}>
+              + Add another property
+            </button>
+          </div>
+          <div style={{maxWidth:"1400px", margin:"24px auto 0"}}>
+            <CombinedPanel mortgages={mortgages} />
+          </div>
+          <Assumptions />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
